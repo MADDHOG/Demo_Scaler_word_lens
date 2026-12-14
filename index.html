@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Word Lens</title>
+<meta name="claude:search" content="A word meaning finder and dictionary powered by an AI model. Type a word to get its pronunciation, definitions by part of speech, example sentences, synonyms, antonyms and origin, at a simple, standard or advanced level and optionally in another language. Similar to an online dictionary or thesaurus lookup.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,700;1,6..72,400&family=Public+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef3ec;--panel:#fbfdfa;--ink:#1a2a22;--mute:#58695f;--line:#cfdbd2;--acc:#b8400f;--accink:#fff;--chip:#e0ebe2;--err:#a8261c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1913;--panel:#16231b;--ink:#e8f1ea;--mute:#9db3a4;--line:#2b4033;--acc:#ff9a66;--accink:#2a1205;--chip:#1f3326;--err:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1913;--panel:#16231b;--ink:#e8f1ea;--mute:#9db3a4;--line:#2b4033;--acc:#ff9a66;--accink:#2a1205;--chip:#1f3326;--err:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:28px 16px 56px}
+.brand{font:700 15px "Public Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+h1{font:500 clamp(34px,7vw,52px)/1.08 Newsreader,Georgia,serif;margin:6px 0 8px;letter-spacing:-.02em}
+.lead{color:var(--mute);margin:0 0 22px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text],input[type=password],select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+#word{flex:1 1 240px;font-size:20px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 14px}
+button.pri{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600;padding:11px 20px}
+button:disabled{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.opts{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0;align-items:center;font-size:14px;color:var(--mute)}
+.opts input[type=text]{width:150px;padding:7px 10px}.opts select{padding:7px 10px}
+.status{min-height:22px;margin:12px 0;color:var(--mute);font-size:14px}
+.status.err{color:var(--err)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 22px 8px}
+.head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hw{font:700 clamp(32px,6vw,44px) Newsreader,Georgia,serif;margin:0;color:var(--acc);letter-spacing:-.01em}
+.ipa{color:var(--mute);font-size:17px}
+.sense{padding:14px 0;border-top:1px solid var(--line)}
+.pos{font:italic 400 17px Newsreader,Georgia,serif;color:var(--acc)}
+.def{margin:2px 0 4px;font-size:17px}
+.ex{margin:0;color:var(--mute);font:italic 400 17px/1.5 Newsreader,Georgia,serif}
+.blk{padding:12px 0;border-top:1px solid var(--line)}
+.lab{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.chip{display:inline-block;background:var(--chip);border:0;border-radius:999px;padding:3px 12px;margin:0 6px 6px 0;font-size:14px}
+.chip:hover{outline:1px solid var(--acc)}
+.note{margin:0 0 14px;padding:10px 12px;background:var(--chip);border-radius:8px}
+.hist{margin-top:26px}
+.key{margin-top:16px;padding:12px;border:1px dashed var(--line);border-radius:10px;font-size:14px;color:var(--mute)}
+.key input{width:100%;margin-top:6px}
+.sr{position:absolute;left:-9999px}
+@media (prefers-reduced-motion:no-preference){.card{animation:in .3s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="brand">Word Lens</div>
+  <h1>What does it mean?</h1>
+  <p class="lead">Type any word and get a clear meaning, examples, and related words.</p>
+  <form id="f">
+    <label class="sr" for="word">Word</label>
+    <input type="text" id="word" placeholder="e.g. serendipity" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+    <button class="pri" id="go" type="submit">Look up</button>
+  </form>
+  <div class="opts">
+    <label>Level <select id="lvl"><option value="simple">Simple</option><option value="standard" selected>Standard</option><option value="advanced">Advanced</option></select></label>
+    <label>Explain in <input type="text" id="lang" placeholder="English"></label>
+  </div>
+  <div class="key" id="key" hidden>
+    <label for="apikey">This copy runs outside Claude, so it needs your own Anthropic API key. It stays in this tab and is sent only to Anthropic.</label>
+    <input type="password" id="apikey" placeholder="sk-ant-…" autocomplete="off">
+  </div>
+  <div class="status" id="st" role="status"></div>
+  <div id="out"></div>
+  <div class="hist" id="hist" hidden><div class="lab">Recent</div><div id="hl"></div></div>
+</main>
+<script>
+(function(){
+// SET THIS after deploying worker.js (see README). Leave empty to let each visitor use their own API key.
+var PROXY_URL="";
+var HK="wordlens-hist-v1",ready=true,busy=false,hist=[];
+var $=function(i){return document.getElementById(i)};
+function h(t,p){var e=document.createElement(t);for(var k in (p||{})){if(k==="class")e.className=p[k];else if(k.indexOf("on")===0)e.addEventListener(k.slice(2),p[k]);else e[k]=p[k]}for(var i=2;i<arguments.length;i++){[].concat(arguments[i]).forEach(function(c){if(c!=null)e.append(c)})}return e}
+function say(t,err){var s=$("st");s.textContent=t||"";s.className="status"+(err?" err":"")}
+try{hist=JSON.parse(localStorage.getItem(HK)||"[]")}catch(e){hist=[]}
+function saveHist(w){hist=[w].concat(hist.filter(function(x){return x!==w})).slice(0,12);try{localStorage.setItem(HK,JSON.stringify(hist))}catch(e){}drawHist()}
+function drawHist(){$("hist").hidden=!hist.length;$("hl").replaceChildren.apply($("hl"),hist.map(function(w){return h("button",{class:"chip",type:"button",onclick:function(){$("word").value=w;look(w)}},w)}))}
+
+function buildPrompt(w){
+ var lvl=$("lvl").value,lang=$("lang").value.trim()||"English";
+ var tone={simple:"Use very plain words a beginner or a child could follow.",standard:"Use clear everyday language.",advanced:"Be precise and use linguistic terms where useful."}[lvl];
+ return "You are a dictionary. Define the word or short phrase between the tags. "+tone+" Write definitions, examples and notes in "+lang+" (keep the headword itself as typed or corrected).\n\n<word>"+w+"</word>\n\nReply with ONLY a JSON object, no markdown, in exactly this shape:\n{\"word\":\"\",\"valid\":true,\"pronunciation\":\"IPA between slashes, or empty\",\"senses\":[{\"pos\":\"part of speech\",\"definition\":\"\",\"example\":\"one natural sentence\"}],\"synonyms\":[\"up to 6\"],\"antonyms\":[\"up to 4, may be empty\"],\"etymology\":\"one or two sentences, or empty\",\"note\":\"\"}\nGive at most 4 senses, most common first. If it is not a real word, set valid to false, leave senses empty and use note to suggest the closest real word. Do not invent facts.";
+}
+function parse(t){var a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("The model didn’t return a readable answer.");return JSON.parse(t.slice(a,b+1))}
+
+async function ask(prompt){
+ if(PROXY_URL){
+  var pr=await fetch(PROXY_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt:prompt})});
+  var pd=await pr.json().catch(function(){return{}});
+  if(!pr.ok)throw new Error(pd.error||"Request failed ("+pr.status+")");
+  return pd.text||"";
+ }
+ var key=$("apikey").value.trim();if(!key)throw new Error("Add your Anthropic API key above first.");
+ var r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-haiku-5-5",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+ var d=await r.json();if(!r.ok)throw new Error(d&&d.error&&d.error.message||"Request failed ("+r.status+")");
+ return d.content.filter(function(c){return c.type==="text"}).map(function(c){return c.text}).join("")
+}
+
+async function look(w){
+ w=(w||"").trim();if(!w||busy)return;
+ if(!ready){say("Still connecting. Try again in a moment.");return}
+ busy=true;$("go").disabled=true;say("Looking up “"+w+"”…");
+ try{
+  var d=parse(await ask(buildPrompt(w)));
+  show(d);say("");if(d.valid!==false)saveHist(d.word||w);
+ }catch(e){say((e&&e.message)||"Something went wrong. Try again.",true)}
+ busy=false;$("go").disabled=false;
+}
+
+function show(d){
+ var o=$("out");o.replaceChildren();
+ var card=h("div",{class:"card"});
+ var head=h("div",{class:"head"},h("h2",{class:"hw"},d.word||""));
+ if(d.pronunciation)head.append(h("span",{class:"ipa"},d.pronunciation));
+ if(window.speechSynthesis&&d.valid!==false)head.append(h("button",{type:"button","aria-label":"Hear pronunciation",onclick:function(){try{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(d.word))}catch(e){}}},"Listen"));
+ card.append(head);
+ if(d.note)card.append(h("p",{class:"note"},d.note));
+ (d.senses||[]).forEach(function(s,i){card.append(h("div",{class:"sense"},h("div",{class:"pos"},(i+1)+". "+(s.pos||"")),h("p",{class:"def"},s.definition||""),s.example?h("p",{class:"ex"},"“"+s.example+"”"):null))});
+ [["Synonyms",d.synonyms],["Antonyms",d.antonyms]].forEach(function(p){
+  if(p[1]&&p[1].length)card.append(h("div",{class:"blk"},h("div",{class:"lab"},p[0]),p[1].map(function(w){return h("button",{class:"chip",type:"button",onclick:function(){$("word").value=w;look(w)}},w)})));
+ });
+ if(d.etymology)card.append(h("div",{class:"blk"},h("div",{class:"lab"},"Origin"),h("div",{},d.etymology)));
+ o.append(card);
+}
+
+$("f").addEventListener("submit",function(e){e.preventDefault();look($("word").value)});
+drawHist();
+if(!PROXY_URL)$("key").hidden=false;
+})();
+</script>
+</body>
+</html>
